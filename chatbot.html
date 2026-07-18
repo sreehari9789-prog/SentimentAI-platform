@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant - SentimentAI</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0f;
+            color: white;
+            min-height: 100vh;
+        }
+        
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            background: rgba(10, 10, 15, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .logo i {
+            font-size: 2rem;
+            color: #6366f1;
+        }
+        
+        .logo span {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .nav-menu {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+        
+        .nav-menu a {
+            color: #a0a0b0;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-menu a:hover,
+        .nav-menu a.active {
+            color: white;
+        }
+        
+        /* Chatbot Page */
+        .chatbot-page {
+            padding: 100px 40px 40px;
+            min-height: 100vh;
+            background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.1), transparent 50%),
+                        radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.1), transparent 50%);
+        }
+        
+        .chatbot-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+            height: calc(100vh - 140px);
+        }
+        
+        /* Sidebar */
+        .chat-sidebar {
+            background: rgba(26, 26, 36, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 32px;
+            padding: 30px;
+            overflow-y: auto;
+        }
+        
+        .chat-sidebar h3 {
+            color: #a0a0b0;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+        
+        .suggestion-chips {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .suggestion-chip {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            color: #a0a0b0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            width: 100%;
+        }
+        
+        .suggestion-chip:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: #6366f1;
+            color: white;
+            transform: translateX(5px);
+        }
+        
+        .suggestion-chip i {
+            width: 24px;
+            color: #6366f1;
+        }
+        
+        .quick-insights {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .quick-insights h4 {
+            color: #a0a0b0;
+            margin-bottom: 15px;
+        }
+        
+        .insight-mini {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .insight-mini i.positive {
+            color: #10b981;
+        }
+        
+        .insight-mini i.warning {
+            color: #f59e0b;
+        }
+        
+        .insight-mini i.critical {
+            color: #ef4444;
+        }
+        
+        /* Chat Main */
+        .chat-main {
+            background: rgba(26, 26, 36, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 32px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .chat-header {
+            padding: 25px 30px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .ai-avatar {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .ai-info h2 {
+            font-size: 1.3rem;
+            margin-bottom: 5px;
+        }
+        
+        .ai-info p {
+            color: #a0a0b0;
+            font-size: 0.9rem;
+        }
+        
+        .ai-info p i {
+            color: #10b981;
+            margin-right: 5px;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .message {
+            display: flex;
+            gap: 15px;
+            max-width: 80%;
+        }
+        
+        .message.user {
+            margin-left: auto;
+            flex-direction: row-reverse;
+        }
+        
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .message.ai .message-avatar {
+            background: rgba(99, 102, 241, 0.2);
+            color: #6366f1;
+        }
+        
+        .message.user .message-avatar {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+        
+        .message-content {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 15px 20px;
+            position: relative;
+        }
+        
+        .message.user .message-content {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+        
+        .message-content p {
+            line-height: 1.6;
+            color: #e0e0e0;
+        }
+        
+        .message-time {
+            font-size: 0.7rem;
+            color: #6b6b80;
+            margin-top: 5px;
+            text-align: right;
+        }
+        
+        /* Chat Input */
+        .chat-input-area {
+            padding: 20px 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .input-wrapper {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 16px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            border-radius: 50px;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .chat-input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.3);
+        }
+        
+        .chat-send {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .chat-send:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+        }
+        
+        .chat-send:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            width: fit-content;
+        }
+        
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #6366f1;
+            border-radius: 50%;
+            animation: typing 1s infinite ease-in-out;
+        }
+        
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+        
+        /* Message Animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message {
+            animation: slideIn 0.3s ease forwards;
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .chatbot-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .chat-sidebar {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .nav-menu {
+                display: none;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">
+            <i class="fas fa-brain"></i>
+            <span>SentimentAI</span>
+        </div>
+        
+        <ul class="nav-menu">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="analyzer.html">Analyzer</a></li>
+            <li><a href="survey-builder.html">Survey Builder</a></li>
+            <li><a href="chatbot.html" class="active">AI Assistant</a></li>
+        </ul>
+    </nav>
+
+    <div class="chatbot-page">
+        <div class="chatbot-container">
+            <!-- Sidebar with suggestions -->
+            <div class="chat-sidebar">
+                <h3>Suggested Questions</h3>
+                <div class="suggestion-chips">
+                    <button class="suggestion-chip" data-question="What's the overall sentiment today?">
+                        <i class="fas fa-smile"></i>
+                        Overall sentiment today?
+                    </button>
+                    <button class="suggestion-chip" data-question="Which department has the most negative sentiment?">
+                        <i class="fas fa-building"></i>
+                        Most negative department?
+                    </button>
+                    <button class="suggestion-chip" data-question="What actions should I take for my team?">
+                        <i class="fas fa-tasks"></i>
+                        Recommended actions?
+                    </button>
+                    <button class="suggestion-chip" data-question="Show me burnout risk alerts">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Burnout risks
+                    </button>
+                    <button class="suggestion-chip" data-question="Compare Engineering and Sales sentiment">
+                        <i class="fas fa-chart-bar"></i>
+                        Compare departments
+                    </button>
+                    <button class="suggestion-chip" data-question="What are the top issues this week?">
+                        <i class="fas fa-list"></i>
+                        Top issues
+                    </button>
+                </div>
+
+                <div class="quick-insights">
+                    <h4>Quick Insights</h4>
+                    <div class="insight-mini">
+                        <i class="fas fa-arrow-up positive"></i>
+                        <span>HR sentiment up 12%</span>
+                    </div>
+                    <div class="insight-mini">
+                        <i class="fas fa-exclamation-triangle warning"></i>
+                        <span>Engineering workload concerns</span>
+                    </div>
+                    <div class="insight-mini">
+                        <i class="fas fa-fire critical"></i>
+                        <span>Support burnout risk: High</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Main Area -->
+            <div class="chat-main">
+                <div class="chat-header">
+                    <div class="ai-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="ai-info">
+                        <h2>AI Sentiment Assistant</h2>
+                        <p><i class="fas fa-circle"></i> Online • Ready to help</p>
+                    </div>
+                </div>
+
+                <!-- Chat Messages -->
+                <div class="chat-messages" id="chatMessages">
+                    <!-- Welcome Message -->
+                    <div class="message ai">
+                        <div class="message-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="message-content">
+                            <p>Hello! I'm your AI Sentiment Assistant. I can help you analyze employee feedback, identify issues, and provide recommendations. What would you like to know?</p>
+                            <div class="message-time">Just now</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input -->
+                <div class="chat-input-area">
+                    <div class="input-wrapper">
+                        <input type="text" id="chatInput" class="chat-input" placeholder="Ask me anything about employee sentiment..." autocomplete="off">
+                        <button id="sendMessage" class="chat-send">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Chat functionality
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendMessage');
+
+        // Sample responses
+        const responses = {
+            'sentiment': "Based on today's analysis, overall sentiment is 72% positive, 18% neutral, and 10% negative. Marketing and HR are showing the highest positive sentiment at 85% and 91% respectively.",
+            'negative': "The Support department has the most negative sentiment at 35%. Main issues detected: burnout (40% of feedback), workload (35%), and management concerns (25%).",
+            'actions': "For your team, I recommend: 1. Schedule regular 1-on-1s, 2. Review workload distribution, 3. Address any burnout concerns immediately, 4. Recognize achievements publicly.",
+            'burnout': "Critical burnout risk detected in Support team (8 employees affected). High risk in Engineering (5 employees). Immediate action recommended: wellness check-ins and workload review.",
+            'compare': "Engineering sentiment: 68% (↓12% this month). Sales sentiment: 45% (stable). Key differences: Engineering concerned about workload, Sales about compensation.",
+            'issues': "Top issues this week: 1. Workload (42 mentions), 2. Burnout (38 mentions), 3. Compensation (25 mentions), 4. Management (20 mentions).",
+            'default': "I understand you're asking about that. Could you please provide more specific details about what you'd like to know? For example, you can ask about department sentiment, specific issues, or recommendations."
+        };
+
+        // Add message to chat
+        function addMessage(text, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'ai'}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.innerHTML = isUser ? '<i class="fas fa-user"></i>' : '<i class="fas fa-robot"></i>';
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            content.innerHTML = `
+                <p>${text}</p>
+                <div class="message-time">${time}</div>
+            `;
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Show typing indicator
+        function showTypingIndicator() {
+            const indicator = document.createElement('div');
+            indicator.className = 'message ai';
+            indicator.id = 'typingIndicator';
+            indicator.innerHTML = `
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            `;
+            chatMessages.appendChild(indicator);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Remove typing indicator
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        // Get AI response
+        function getAIResponse(question) {
+            question = question.toLowerCase();
+            
+            if (question.includes('sentiment') || question.includes('overall')) {
+                return responses.sentiment;
+            } else if (question.includes('most negative') || question.includes('worst')) {
+                return responses.negative;
+            } else if (question.includes('action') || question.includes('take') || question.includes('recommend')) {
+                return responses.actions;
+            } else if (question.includes('burnout') || question.includes('risk')) {
+                return responses.burnout;
+            } else if (question.includes('compare') || question.includes('versus') || question.includes('vs')) {
+                return responses.compare;
+            } else if (question.includes('issue') || question.includes('problem') || question.includes('top')) {
+                return responses.issues;
+            } else {
+                return responses.default;
+            }
+        }
+
+        // Send message
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+            
+            // Add user message
+            addMessage(message, true);
+            chatInput.value = '';
+            sendButton.disabled = true;
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Simulate AI thinking
+            setTimeout(() => {
+                removeTypingIndicator();
+                
+                // Get and add AI response
+                const response = getAIResponse(message);
+                addMessage(response);
+                
+                sendButton.disabled = false;
+            }, 1500);
+        }
+
+        // Event listeners
+        sendButton.addEventListener('click', sendMessage);
+
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        chatInput.addEventListener('input', () => {
+            sendButton.disabled = !chatInput.value.trim();
+        });
+
+        // Suggestion chips
+        document.querySelectorAll('.suggestion-chip').forEach(chip => {
+            chip.addEventListener('click', function() {
+                const question = this.dataset.question;
+                chatInput.value = question;
+                sendMessage();
+            });
+        });
+
+        // Animate sidebar items on load
+        gsap.from('.suggestion-chip', {
+            x: -20,
+            opacity: 0,
+            duration: 0.5,
+            stagger: 0.1,
+            delay: 0.3
+        });
+
+        gsap.from('.insight-mini', {
+            x: -20,
+            opacity: 0,
+            duration: 0.5,
+            stagger: 0.1,
+            delay: 0.8
+        });
+
+        // Welcome message animation
+        gsap.from('.message:first-child', {
+            y: 20,
+            opacity: 0,
+            duration: 0.5,
+            delay: 0.2
+        });
+
+        // Avatar pulse animation
+        setInterval(() => {
+            gsap.to('.ai-avatar', {
+                scale: 1.05,
+                duration: 0.5,
+                yoyo: true,
+                repeat: 1
+            });
+        }, 3000);
+    </script>
+    <script>
+    // Check login status on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        checkLoginStatus();
+    });
+
+    // Check if user is logged in
+    function checkLoginStatus() {
+        const user = localStorage.getItem('user') || sessionStorage.getItem('user');
+        const authButtons = document.getElementById('authButtons');
+        const userMenu = document.getElementById('userMenu');
+        
+        if (user) {
+            const userData = JSON.parse(user);
+            if (authButtons) authButtons.style.display = 'none';
+            if (userMenu) {
+                userMenu.style.display = 'block';
+                const displayName = document.getElementById('userDisplayName');
+                if (displayName) {
+                    displayName.textContent = userData.full_name || userData.username || 'User';
+                }
+            }
+        } else {
+            if (authButtons) authButtons.style.display = 'flex';
+            if (userMenu) userMenu.style.display = 'none';
+        }
+    }
+
+    // Toggle user dropdown menu
+    function toggleUserMenu() {
+        const dropdown = document.getElementById('userDropdown');
+        dropdown.classList.toggle('show');
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(event) {
+        const dropdown = document.getElementById('userDropdown');
+        const profileBtn = document.querySelector('.user-profile-btn');
+        
+        if (dropdown && profileBtn && !profileBtn.contains(event.target) && !dropdown.contains(event.target)) {
+            dropdown.classList.remove('show');
+        }
+    });
+</script>
+</body>
+</html>
